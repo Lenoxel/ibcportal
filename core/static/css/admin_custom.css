@@ -15,3 +15,21 @@ button, .btn {
 html {
     font-size: 1.125rem !important;
 }
+
+#result_list tbody th a,
+#result_list tbody td.field-__str__ a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+#result_list tbody tr:hover {
+    background-color: rgb(99 102 241 / 0.08);
+    cursor: pointer;
+}
+
+.commemorative-date-highlight {
+    background-color: rgb(99 102 241 / 0.3);
+    border-radius: 4px;
+    padding: 1px 5px;
+}

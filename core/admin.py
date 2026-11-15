@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from django.contrib import admin
 from unfold.admin import ModelAdmin, TabularInline, StackedInline
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q, Exists, OuterRef
+from django.db.models import Q, Exists, OuterRef, Value, CharField
 from django.utils.html import format_html
 from import_export import resources, widgets
 from import_export.admin import ExportActionMixin
@@ -340,6 +340,25 @@ class HasCommemorativeDateFilter(admin.SimpleListFilter):
             ("this_month", "Neste mês"),
         )
 
+    @staticmethod
+    def get_days_this_week(today=None):
+        today = today or date.today()
+        start = today - timedelta(days=today.weekday())
+        return {
+            (current.month, current.day)
+            for current in (start + timedelta(days=offset) for offset in range(7))
+        }
+
+    @classmethod
+    def date_matches_filter(cls, value, filter_value, today=None):
+        if filter_value == "this_week":
+            today = today or date.today()
+            return (value.month, value.day) in cls.get_days_this_week(today)
+        if filter_value == "this_month":
+            today = today or date.today()
+            return value.month == today.month
+        return False
+
     def get_commemorative_dates_this_month(self, queryset):
         today = date.today()
         month = today.month
@@ -361,21 +380,8 @@ class HasCommemorativeDateFilter(admin.SimpleListFilter):
         )
 
     def get_commemorative_dates_this_week(self, queryset):
-        today = date.today()
-        weekday = today.weekday()
-
-        start = today - timedelta(days=weekday)
-        end = start + timedelta(days=6)
-
-        dates = []
-        current = start
-
-        while current <= end:
-            dates.append((current.month, current.day))
-            current += timedelta(days=1)
-
         q_objects = Q()
-        for month, day in dates:
+        for month, day in self.get_days_this_week():
             q_objects |= Q(date_of_birth__month=month, date_of_birth__day=day)
             q_objects |= Q(
                 Q(
@@ -400,11 +406,15 @@ class HasCommemorativeDateFilter(admin.SimpleListFilter):
 
     def queryset(self, request, queryset):
         if self.value() == "this_week":
-            return self.get_commemorative_dates_this_week(queryset)
-        if self.value() == "this_month":
-            return self.get_commemorative_dates_this_month(queryset)
+            queryset = self.get_commemorative_dates_this_week(queryset)
+        elif self.value() == "this_month":
+            queryset = self.get_commemorative_dates_this_month(queryset)
+        else:
+            return queryset
 
-        return queryset
+        return queryset.annotate(
+            _commemorative_date_filter=Value(self.value(), output_field=CharField())
+        )
 
 
 class MemberStatusFilter(admin.SimpleListFilter):
@@ -489,10 +499,20 @@ class MemberAdmin(ExportActionMixin, ModelAdmin):
 
     ebd_class.short_description = "Classe da EBD"
 
-    def birthday_formatted(self, obj):
-        if obj.date_of_birth:
-            return obj.date_of_birth.strftime("%d/%m/%Y")
+    def _format_commemorative_date(self, obj, value):
+        if value:
+            formatted_date = value.strftime("%d/%m/%Y")
+            filter_value = getattr(obj, "_commemorative_date_filter", None)
+            if HasCommemorativeDateFilter.date_matches_filter(value, filter_value):
+                return format_html(
+                    '<span class="commemorative-date-highlight">{}</span>',
+                    formatted_date,
+                )
+            return formatted_date
         return "Não informado"
+
+    def birthday_formatted(self, obj):
+        return self._format_commemorative_date(obj, obj.date_of_birth)
 
     birthday_formatted.short_description = "Data de Aniversário"
 
@@ -500,9 +520,9 @@ class MemberAdmin(ExportActionMixin, ModelAdmin):
         member_union = MembersUnion.objects.filter(
             Q(person_one=obj) | Q(person_two=obj)
         ).first()
-        if member_union and member_union.union_date:
-            return member_union.union_date.strftime("%d/%m/%Y")
-        return "Não informado"
+        return self._format_commemorative_date(
+            obj, member_union.union_date if member_union else None
+        )
 
     wedding_date_formatted.short_description = "Data de Casamento"
 
