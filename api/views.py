@@ -608,15 +608,27 @@ class UpdateUserDetailsView(APIView):
             raise PermissionDenied("Você não tem permissão para alterar este usuário")
 
         data = request.data
-        updated_fields = []
+        user_updated_fields = []
+        member_updated_fields = []
+
+        member = Member.objects.filter(user=user).first()
 
         if "email" in data:
             user.email = data["email"]
-            updated_fields.append("email")
+            user_updated_fields.append("email")
+
+            if member:
+                member.email = data["email"]
+                member_updated_fields.append("email")
+
+        if "whatsapp" in data:
+            if member:
+                member.whatsapp = data["whatsapp"]
+                member_updated_fields.append("whatsapp")
 
         if "password" in data:
             user.set_password(data["password"])
-            updated_fields.append("password")
+            user_updated_fields.append("password")
 
             password_changed_at = timezone.now()
 
@@ -628,7 +640,10 @@ class UpdateUserDetailsView(APIView):
                     user=user, password_changed_at=password_changed_at
                 )
 
-        user.save(update_fields=updated_fields)
+        user.save(update_fields=user_updated_fields)
+
+        if member:
+            member.save(update_fields=member_updated_fields)
 
         return Response(
             {"message": "Usuário atualizado com sucesso!"}, status=status.HTTP_200_OK
