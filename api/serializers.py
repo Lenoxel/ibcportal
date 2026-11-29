@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 # from django.http import JsonResponse
+from django.contrib.auth import get_user_model
 from django.db.models import Count, F, Q
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
@@ -597,6 +598,27 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class CustomEBDTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        identifier = attrs.get(self.username_field)
+
+        user_model = get_user_model()
+
+        username_exists = user_model.objects.filter(
+            **{self.username_field: identifier}
+        ).exists()
+
+        if identifier and not username_exists:
+            matching_usernames = list(
+                user_model.objects.filter(email__iexact=identifier).values_list(
+                    self.username_field, flat=True
+                )[:2]
+            )
+
+            if len(matching_usernames) == 1:
+                attrs[self.username_field] = matching_usernames[0]
+
+        return super().validate(attrs)
+
     @classmethod
     def get_token(cls, user):
         if (
