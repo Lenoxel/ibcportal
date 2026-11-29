@@ -206,8 +206,6 @@ def create_user_for_class_members(members: Iterable[Member]):
 
                     text_content = strip_tags(html_content)
 
-                    admin_email = "glenonsilva@gmail.com"
-
                     message = EmailMultiAlternatives(
                         (
                             "EBD: Sua conta foi criada"
@@ -216,8 +214,14 @@ def create_user_for_class_members(members: Iterable[Member]):
                         ),
                         body=text_content,
                         from_email=settings.DEFAULT_FROM_EMAIL,
-                        to=[member.email if member.email else admin_email],
-                        cc=[admin_email],
+                        to=[
+                            (
+                                member.email
+                                if member.email
+                                else settings.DEFAULT_FROM_EMAIL
+                            )
+                        ],
+                        cc=[*settings.ADMIN_EMAILS],
                     )
 
                     message.attach_alternative(html_content, "text/html")
@@ -271,7 +275,7 @@ def send_class_membership_email(
         body=text_content,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[email],
-        cc=["glenonsilva@gmail.com"],
+        cc=[*settings.ADMIN_EMAILS],
     )
     message.attach_alternative(html_content, "text/html")
     message.send()

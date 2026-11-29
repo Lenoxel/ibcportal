@@ -281,6 +281,10 @@ EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
 GOOGLE_FORM_WEBHOOK_SECRET = os.getenv("IBC_GOOGLE_FORM_WEBHOOK_SECRET")
 
+ADMIN_EMAILS = (
+    os.getenv("ADMIN_EMAILS", "").split(";") if os.getenv("ADMIN_EMAILS") else []
+)
+
 # Configure Unfold
 UNFOLD = {
     "SITE_TITLE": "Portal IBC",

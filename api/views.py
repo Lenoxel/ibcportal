@@ -316,7 +316,7 @@ class GoogleFormMemberWebhookView(APIView):
             subject="Novo cadastro de membro via formulário Google",
             body=json.dumps(member_data, ensure_ascii=False, indent=2),
             from_email=settings.EMAIL_HOST_USER,
-            to=[settings.EMAIL_HOST_USER, "glenonsilva@gmail.com"],
+            to=[settings.EMAIL_HOST_USER, *settings.ADMIN_EMAILS],
         )
         for attachment in attachments:
             message.attach(*attachment)
@@ -640,9 +640,10 @@ class UpdateUserDetailsView(APIView):
                     user=user, password_changed_at=password_changed_at
                 )
 
-        user.save(update_fields=user_updated_fields)
+        if len(user_updated_fields) > 0:
+            user.save(update_fields=user_updated_fields)
 
-        if member:
+        if member and len(member_updated_fields) > 0:
             member.save(update_fields=member_updated_fields)
 
         return Response(
