@@ -63,7 +63,7 @@ class EBDClassMemberJoinRequest(models.Model):
         EBDClass, verbose_name="Classe", on_delete=models.CASCADE
     )
     member = models.ForeignKey(
-        Member, verbose_name="Membro", on_delete=models.SET_NULL, null=True, blank=True
+        Member, verbose_name="Membro", on_delete=models.CASCADE, default=None
     )
     ebd_class_member_type = models.CharField(
         "Tipo de membro",
