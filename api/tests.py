@@ -1,4 +1,6 @@
 import base64
+
+from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -48,6 +50,44 @@ class MemberViewSetTests(TestCase):
         members = list(view.get_queryset())
 
         self.assertEqual(members, [matching_member])
+
+
+class CustomEBDTokenObtainPairViewTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="ebd-user",
+            email="ebd@example.com",
+            password="test-password",
+            is_superuser=True,
+        )
+        self.url = reverse("my_ebd_token_obtain_pair")
+
+    def test_login_accepts_username_or_email(self):
+        for identifier in (self.user.username, "EBD@example.com"):
+            with self.subTest(identifier=identifier):
+                response = self.client.post(
+                    self.url,
+                    {"username": identifier, "password": "test-password"},
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("access", response.json())
+                self.assertIn("refresh", response.json())
+
+    def test_login_rejects_an_email_shared_by_multiple_users(self):
+        get_user_model().objects.create_user(
+            username="another-ebd-user",
+            email=self.user.email,
+            password="test-password",
+            is_superuser=True,
+        )
+
+        response = self.client.post(
+            self.url,
+            {"username": self.user.email, "password": "test-password"},
+        )
+
+        self.assertEqual(response.status_code, 401)
 
 
 @override_settings(
