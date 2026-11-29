@@ -193,30 +193,35 @@ def create_user_for_class_members(members: Iterable[Member]):
                     member.user = user
                     member.save(update_fields=["user"])
 
-                    if member.email:
-                        context = {
-                            "member_name": member.name,
-                            "username": username,
-                            "password": password,
-                            "year": datetime.now().year,
-                        }
+                    context = {
+                        "member_name": member.name,
+                        "username": username,
+                        "password": password,
+                        "year": datetime.now().year,
+                    }
 
-                        html_content = render_to_string(
-                            "emails/account_created.html", context
-                        )
+                    html_content = render_to_string(
+                        "emails/account_created.html", context
+                    )
 
-                        text_content = strip_tags(html_content)
+                    text_content = strip_tags(html_content)
 
-                        message = EmailMultiAlternatives(
-                            "EBD: Sua conta foi criada",
-                            body=text_content,
-                            from_email=settings.DEFAULT_FROM_EMAIL,
-                            to=[member.email],
-                            cc=["glenonsilva@gmail.com"],
-                        )
+                    admin_email = "glenonsilva@gmail.com"
 
-                        message.attach_alternative(html_content, "text/html")
-                        message.send(fail_silently=False)
+                    message = EmailMultiAlternatives(
+                        (
+                            "EBD: Sua conta foi criada"
+                            if member.email
+                            else "[CC] EBD: Nova conta criada"
+                        ),
+                        body=text_content,
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        to=[member.email if member.email else admin_email],
+                        cc=[admin_email],
+                    )
+
+                    message.attach_alternative(html_content, "text/html")
+                    message.send(fail_silently=False)
             except IntegrityError:
                 if User.objects.filter(username__iexact=username).exists():
                     username_suffix += 1
