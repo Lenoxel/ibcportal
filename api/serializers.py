@@ -621,8 +621,11 @@ class CustomEBDTokenObtainPairSerializer(TokenObtainPairSerializer):
         ):
             token = super().get_token(user)
 
+            member = Member.objects.filter(user__id=user.pk).first()
+
             token["user_id"] = user.pk
-            token["email"] = user.email
+            token["email"] = user.email or member.email if member else ""
+            token["whatsapp"] = member.whatsapp if member else ""
             token["name"] = (
                 (user.first_name if user.first_name else "")
                 + (" " if user.first_name and user.last_name else "")
