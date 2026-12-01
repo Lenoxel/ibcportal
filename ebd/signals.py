@@ -10,141 +10,12 @@ from django.dispatch import receiver
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.utils.html import strip_tags
+from django_rest_passwordreset.signals import reset_password_token_created
+
+from ebd.utils import BIBLICAL_PASSWORD_WORDS
 
 from core.models import Member
 from .models import EBDClass
-
-BIBLICAL_PASSWORD_WORDS = (
-    "ibcc2",
-    "jesus",
-    "cristo",
-    "igreja",
-    "ebd",
-    "biblia",
-    "oracao",
-    "louvor",
-    "graca",
-    "paz",
-    "amor",
-    "luz",
-    "reino",
-    "ceu",
-    "anjo",
-    "profeta",
-    "apostolo",
-    "discipulo",
-    "pastor",
-    "ovelha",
-    "salmo",
-    "evangelho",
-    "genesis",
-    "exodo",
-    "romanos",
-    "corintios",
-    "galatas",
-    "efesios",
-    "hebreus",
-    "apocalipse",
-    "abraao",
-    "isaque",
-    "jaco",
-    "davi",
-    "moises",
-    "rute",
-    "ester",
-    "sara",
-    "joao",
-    "pedro",
-    "paulo",
-    "lucas",
-    "mateus",
-    "marcos",
-    "elias",
-    "noe",
-    "daniel",
-    "jonas",
-    "samuel",
-    "salomao",
-    "debora",
-    "josue",
-    "miriam",
-    "estevao",
-    "jerusalem",
-    "belem",
-    "nazare",
-    "jordao",
-    "sinai",
-    "jerico",
-    "galileia",
-    "judeia",
-    "templo",
-    "cruz",
-    "arca",
-    "alianca",
-    "mana",
-    "siao",
-    "cana",
-    "betania",
-    "promessa",
-    "salvacao",
-    "esperanca",
-    "verdade",
-    "sabedoria",
-    "misericordia",
-    "justica",
-    "adoracao",
-    "bencao",
-    "milagre",
-    "espirito",
-    "santidade",
-    "caminho",
-    "vida",
-    "palavra",
-    "cordeiro",
-    "semente",
-    "videira",
-    "pescador",
-    "deserto",
-    "montanha",
-    "rio",
-    "fonte",
-    "manancial",
-    "querubim",
-    "serafim",
-    "jubileu",
-    "pentecostes",
-    "hosana",
-    "amem",
-    "aleluia",
-    "samaritano",
-    "nazareno",
-    "messias",
-    "emanuel",
-    "tabernaculo",
-    "sacrificio",
-    "resgate",
-    "reconciliacao",
-    "pacto",
-    "mandamento",
-    "parabola",
-    "sinal",
-    "oliveira",
-    "vinha",
-    "figueira",
-    "trigo",
-    "mostarda",
-    "talento",
-    "denario",
-    "manjedoura",
-    "calvario",
-    "golgota",
-    "getsemani",
-    "capernaum",
-    "betel",
-    "silo",
-    "samaria",
-    "tiberiades",
-)
 
 
 def generate_memorable_password():
@@ -314,3 +185,26 @@ def secretaries_changed(sender, instance, action, pk_set, **kwargs):
         notify_membership_change(instance, "added", pk_set, "secretário")
     elif action == "post_remove":
         notify_membership_change(instance, "removed", pk_set, "secretário")
+
+
+@receiver(reset_password_token_created)
+def send_reset_email(sender, instance, reset_password_token, *args, **kwargs):
+    user = reset_password_token.user
+    html_content = render_to_string(
+        "emails/reset_password.html",
+        {
+            "user_name": user.get_full_name() or user.username,
+            "reset_password_code": reset_password_token.key,
+            "year": datetime.now().year,
+        },
+    )
+    text_content = strip_tags(html_content)
+
+    message = EmailMultiAlternatives(
+        subject="Minha EBD: recuperação de senha",
+        body=text_content,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[user.email],
+    )
+    message.attach_alternative(html_content, "text/html")
+    message.send(fail_silently=False)

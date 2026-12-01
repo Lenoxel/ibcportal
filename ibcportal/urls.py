@@ -117,6 +117,10 @@ urlpatterns = [
         UpdateUserDetailsView.as_view(),
         name="update-user-details",
     ),
+    path(
+        "api/password_reset/",
+        include("django_rest_passwordreset.urls", namespace="password_reset"),
+    ),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/token/verify/", TokenVerifyView.as_view(), name="token_verify"),
     path("paypal/", include("paypal.standard.ipn.urls")),

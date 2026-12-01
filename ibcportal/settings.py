@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "rest_framework",
     # 'rest_framework.authtoken',
     "rest_framework_simplejwt",
+    "django_rest_passwordreset",
     "cloudinary",
     "import_export",
     # project apps
@@ -59,6 +60,19 @@ INSTALLED_APPS = [
     "groups",
     "ebd",
 ]
+
+DJANGO_REST_PASSWORDRESET_NO_INFORMATION_LEAKAGE = True
+DJANGO_REST_PASSWORDRESET_TOKEN_CONFIG = {
+    "CLASS": "django_rest_passwordreset.tokens.RandomNumberTokenGenerator",
+    "OPTIONS": {
+        "min_number": 100000,
+        "max_number": 999999,
+    },
+}
+# 3 minutes in hours
+DJANGO_REST_MULTITOKENAUTH_RESET_TOKEN_EXPIRY_TIME = 3 / 60
+DJANGO_REST_PASSWORDRESET_THROTTLE_CLASSES = []
+
 
 cloudinary.config(
     cloud_name=env("CLOUDINARY_CLOUD_NAME"),
@@ -208,6 +222,12 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {
+        "django-rest-passwordreset-request-token": "20/hour",
+        "django-rest-passwordreset-validate-token": "20/hour",
+        "django-rest-passwordreset-confirm": "20/hour",
+    },
 }
 
 
