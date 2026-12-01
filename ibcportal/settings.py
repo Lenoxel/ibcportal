@@ -224,9 +224,9 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
-        "django-rest-passwordreset-request-token": "20/hour",
+        "django-rest-passwordreset-request-token": "100/hour",
         "django-rest-passwordreset-validate-token": "20/hour",
-        "django-rest-passwordreset-confirm": "20/hour",
+        "django-rest-passwordreset-confirm": "100/hour",
     },
 }
 
