@@ -529,8 +529,9 @@ class MemberAdmin(ExportActionMixin, ModelAdmin):
     def picture_formatted(self, obj):
         if obj.picture:
             return format_html(
-                '<a href="{}" target="_blank" rel="noopener noreferrer">Ver foto</a>',
+                '<img src="{}" alt="Foto de {}" style="width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);">',
                 obj.picture.url,
+                obj.name,
             )
         return "Sem foto"
 
